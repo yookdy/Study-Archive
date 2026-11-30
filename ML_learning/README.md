@@ -55,6 +55,16 @@
 * `@torch.no_grad()`: 추론(생성) 단계에서 불필요한 기울기(Gradient) 계산을 비활성화하여 메모리 사용량을 줄이고 실행 속도를 높이는 데코레이터입니다.
 * `torch.cat((t1, t2), dim)`: 두 개 이상의 텐서를 지정한 차원(`dim`) 방향으로 하나로 이어 붙입니다(Concatenate).
 
+
+---
+* `nn.CrossEntropyLoss()`: 모델이 예측한 각 단어의 점수(Logits)에 소프트맥스를 적용한 뒤, 실제 정답 단어 ID와의 차이(오차, Loss)를 계산하는 다중 분류 손실 함수입니다.
+* `torch.optim.AdamW(params, lr)`: 역전파로 계산된 기울기를 바탕으로 모델의 가중치(`params`)를 학습률(`lr`)만큼 업데이트하는 최적화 알고리즘입니다. (현대 LLM 훈련의 표준 옵티마이저입니다.)
+* `optimizer.zero_grad()` / `loss.backward()` / `optimizer.step()`: 파이토치 학습 루프의 3대 핵심 메서드로, 각각 [기존 기울기 초기화 $\rightarrow$ 역전파 기울기 계산 $\rightarrow$ 가중치 갱신]을 수행합니다.
+* `torch.save(model.state_dict(), path)` / `model.load_state_dict(torch.load(path))`: 모델 내부의 모든 학습된 가중치 행렬 딕셔너리(`state_dict`)를 바이너리 파일(`.pt`)로 디스크에 저장하고 다시 불러오는 메서드입니다.
+* `model.train()` / `model.eval()`: 모델을 훈련 모드(학습 중)와 평가·추론 모드(생성 중)로 전환하는 메서드입니다.
+
+
+
 ### 01_simple_Tokenizer
 
 **코드 설명**
@@ -266,3 +276,34 @@ $$X_{1:t} \xrightarrow{\text{CausalMiniGPT}} \hat{y}_{t+1} \implies X_{1:t+1} = 
 1. **하삼각 마스크 준비:** `__init__` 단계에서 `torch.tril`로 하삼각 행렬을 생성해 `register_buffer`로 고정 등록
 2. **미래 정보 차단 (`masked_fill`):** 어텐션 스코어 계산 직후 마스크가 `0`인 상삼각(미래 위치) 영역을 `-inf`로 치환하여 `Softmax` 확률을 `0`으로 차단
 3. **자기회귀 생성 루프 (`generate`):** 초기 토큰 `[1, 4, 7]`을 모델에 넣어 다음 토큰을 예측하고, `torch.cat`으로 뒤에 이어 붙이는 과정을 `max_new_tokens`(4회)만큼 반복하여 총 7개 길이의 시퀀스 출력
+
+
+
+### 10_train_and_save_gpt
+
+**코드 설명 및 목적**
+* **목적성:** 지금까지 구축한 **토크나이저(01번)와 인과적 미니 GPT 아키텍처(09번)**를 하나로 통합하고, 실제 한국어 문장 데이터로 **다음 단어 예측 학습(Training)을 수행한 뒤 학습된 가중치를 파일(`.pt`)로 저장하고 재로드하여 문장을 생성하는 LLM의 전체 수명 주기(End-to-End Pipeline)를 완성하는 것**을 목적으로 합니다.
+* **구현 내용:** 입력 시퀀스 $X$와 한 칸 뒤로 밀린 정답 시퀀스 $Y$를 구성하고 `CrossEntropyLoss`와 `AdamW` 옵티마이저로 200 에폭 동안 가중치를 최적화했으며, `state_dict()`를 `mini_gpt_weights.pt` 파일로 저장한 후 새 모델 인스턴스에 불러와 프롬프트 기반 문장 생성을 검증했습니다.
+
+**사용된 문법**
+* `nn.CrossEntropyLoss()`, `torch.optim.AdamW()` (손실 계산 및 가중치 최적화)
+* `optimizer.zero_grad()`, `loss.backward()`, `optimizer.step()` (역전파 훈련 루프)
+* `torch.save()`, `torch.load()`, `model.state_dict()`, `model.load_state_dict()` (가중치 파일 직렬화 및 복원)
+
+**학습 및 저장 파이프라인의 핵심 개념**
+* **다음 토큰 예측 타겟 구성 ($X \rightarrow Y$):** 문장 `["나는", "오늘", "사과를", "먹었다"]`에서 입력 $X$는 `["나는", "오늘", "사과를"]`, 정답 $Y$는 한 칸 시프트된 `["오늘", "사과를", "먹었다"]`로 설정하여 모든 위치에서 다음 단어를 예측하도록 훈련합니다.
+* **가중치 영구 저장 (`state_dict`):** 학습된 지식은 별도 DB 레코드가 아니라 신경망 행렬 파라미터 속에 압축되므로, `state_dict()`를 통해 `.pt` 바이너리 파일로 추출해 디스크에 보관합니다.
+
+**수식적 연산 흐름 (Mathematical Flow)**
+$$\mathcal{L} = -\frac{1}{N} \sum_{t=1}^{N} \log \frac{\exp(\text{Logits}_{t, y_t})}{\sum_{v=1}^{V} \exp(\text{Logits}_{t, v})}$$
+
+$$\theta_{\text{new}} \leftarrow \theta_{\text{old}} - \eta \cdot \nabla_{\theta} \mathcal{L}$$
+
+* **교차 엔트로피 손실 ($\mathcal{L}$)**: 각 시점 $t$에서 모델이 예측한 단어 사전($V$)의 확률 분포 중 실제 정답 토큰 $y_t$에 부여한 확률이 높을수록 오차 $\mathcal{L}$이 0에 수렴
+* **경사 하강 업데이트 ($\theta_{\text{new}}$)**: 손실 $\mathcal{L}$을 줄이는 방향($-\nabla_{\theta}\mathcal{L}$)으로 학습률 $\eta$만큼 모델의 모든 가중치 행렬 $\theta$를 반복 갱신
+
+**실행 순서도 (Data Flow)**
+1. **데이터 토크나이징 및 타겟 분리:** 4개의 한국어 문장을 정수 ID로 인코딩한 뒤 입력 텐서 `X`(`[4, 3]`)와 한 칸 밀린 정답 텐서 `Y`(`[4, 3]`) 생성
+2. **순전파 및 손실 계산:** `model(X)`로 예측한 `[4, 3, vocab_size]` Logits와 정답 `Y` 사이의 `CrossEntropyLoss` 산출
+3. **역전파 및 가중치 갱신:** `zero_grad() -> backward() -> step()`을 200 에폭 반복하며 오차를 `0.00xx` 수준까지 감소시킴
+4. **가중치 파일 저장 및 복원 추론:** `torch.save`로 `mini_gpt_weights.pt`를 저장한 뒤, 새 모델 객체에 `load_state_dict`로 가중치를 복원하여 `"나는 오늘"` 입력 시 `"사과를 먹었다"`를 정확히 이어서 생성
