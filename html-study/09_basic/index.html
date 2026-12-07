@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이미지 캡션과 용어 정의 목록 연습</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; line-height: 1.6; }
+        
+        /* 이미지와 캡션(figure) 스타일 */
+        figure {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            text-align: center;
+        }
+        figure img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+        }
+        figcaption {
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #555;
+            font-style: italic;
+        }
+
+        /* 용어 정의 목록(dl, dt, dd) 스타일 */
+        dl {
+            background-color: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px 20px;
+        }
+        dt {
+            font-weight: bold;
+            color: #007bff;
+            margin-top: 12px;
+        }
+        dt:first-child {
+            margin-top: 0;
+        }
+        dd {
+            margin-left: 15px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>웹 아키텍처 도식 및 용어 사전</h1>
+
+    <h2>1. 캡션이 포함된 이미지 (<figure>)</h2>
+    <figure>
+        <img src="https://via.placeholder.com/550x250?text=Client-Server+Architecture" alt="클라이언트-서버 통신 구조도">
+        <figcaption>그림 1. 웹 브라우저(클라이언트)와 백엔드 서버 간의 HTTP 요청 및 응답 흐름</figcaption>
+    </figure>
+
+    <h2>2. 핵심 웹 개발 용어 정의 (<dl>)</h2>
+    <dl>
+        <dt>HTTP (HyperText Transfer Protocol)</dt>
+        <dd>웹 브라우저와 웹 서버가 서로 데이터를 주고받기 위해 사용하는 표준 통신 규약입니다.</dd>
+
+        <dt>DOM (Document Object Model)</dt>
+        <dd>HTML 문서의 각 태그 요소들을 트리(Tree) 형태의 객체로 구조화하여 자바스크립트로 제어할 수 있게 만든 인터페이스입니다.</dd>
+
+        <dt>REST API</dt>
+        <dd>HTTP URI를 통해 자원을 명시하고, HTTP 메서드(GET, POST 등)를 통해 해당 자원에 대한 CRUD 연산을 적용하는 아키텍처 스타일입니다.</dd>
+    </dl>
+</body>
+</html>
