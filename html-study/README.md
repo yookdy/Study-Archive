@@ -68,6 +68,11 @@
 * `<dt>`: `<dl>` 내부에서 정의할 용어나 이름(Term)을 나타냅니다.
 * `<dd>`: `<dt>`에서 제시한 용어에 대한 구체적인 설명이나 정의(Description)를 나타냅니다 (기본적으로 들여쓰기가 적용됨).
 
+* `<script>` (`defer` 속성): 외부 자바스크립트 파일을 연결하며, `defer` 속성을 사용하면 HTML 문서 전체를 모두 읽은 뒤 스크립트를 안전하게 실행합니다.
+* `<template>`: 페이지가 로드될 때 화면에 바로 렌더링되지 않고, 자바스크립트에서 복제(`cloneNode`)하여 재사용하기 위해 숨겨두는 HTML 조각 컨테이너입니다.
+* **Web Components (`customElements.define`):** `HTMLElement` 클래스를 상속받아 개발자가 직접 고유한 HTML 태그(예: `<profile-card>`)를 정의하고 재사용하는 브라우저 표준 기술입니다 (태그 이름에 반드시 하이픈 `-` 포함 필수).
+* **Shadow DOM (`attachShadow`):** 컴포넌트 내부의 HTML과 CSS를 외부 문서로부터 완전히 격리(캡슐화)하여, 외부 스타일과 충돌하지 않도록 보호하는 독립된 DOM 트리입니다.
+
 ## 실습 기록
 
 
@@ -227,3 +232,19 @@ JavaScript 코드 없이 HTML5 기본 태그인 `<details>`와 `<summary>`만으
 * 상단의 아키텍처 이미지와 하단 캡션 설명글이 회색 배경의 단일 카드 박스(`<figure>`) 내부에 중앙 정렬되어 하나로 묶입니다.
 * `<figcaption>` 텍스트는 기울임꼴(`italic`)과 회색 글씨로 스타일링되어 이미지 부연 설명 역할을 명확히 합니다.
 * 하단에는 파란색 굵은 글씨의 용어(`HTTP`, `DOM`, `REST API`)와 들여쓰기 된 설명 문단(`<dd>`)이 짝을 이루어 깔끔한 용어 사전 형태로 렌더링됩니다.
+
+
+
+### 10-web-component
+
+**코드 설명**
+프레임워크 없이 브라우저 표준 기술인 Web Components(Custom Elements, Shadow DOM, `<template>`)를 활용하여 UI 요소를 독립된 파일(`profile-card.js`)로 분리하고, 메인 HTML에서 커스텀 태그 형태로 끌어와 재사용하는 실습입니다.
+
+**사용된 문법**
+* **HTML 요소:** `<script defer>`, `<template>`, 커스텀 태그(`<profile-card>`)
+* **JavaScript Web Component API:** `HTMLElement` 상속, `attachShadow()`, `connectedCallback()`, `getAttribute()`, `customElements.define()`
+
+**결과물 및 이해**
+* 반복되는 카드 UI의 마크업과 CSS를 `profile-card.js`로 분리함으로써, `index.html`에서는 `<profile-card>` 태그와 속성(`name`, `role`, `stack`)만 전달하여 코드를 간결하게 유지할 수 있습니다.
+* `index.html` 상단 `<style>`에 `h3 { color: red; }`를 선언했음에도, Shadow DOM의 캡슐화 덕분에 컴포넌트 내부의 `<h3>`는 영향을 받지 않고 원래 지정한 파란색(`#007bff`)을 유지합니다.
+* 컴포넌트가 화면에 부착되는 시점에 `connectedCallback()`이 자동 실행되어 태그에 적힌 속성값을 읽어와 카드 내부를 동적으로 채워줍니다.
