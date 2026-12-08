@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML 컴포넌트 분리 실습</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 500px; margin: 0 auto; }
+        /* 외부에서 h3 스타일을 지정해도 컴포넌트 내부의 h3에는 영향을 주지 않음 (캡슐화) */
+        h3 { color: red; }
+    </style>
+    <!-- 분리된 컴포넌트 스크립트 로드 (defer 속성으로 HTML 파싱 후 실행 보장) -->
+    <script src="profile-card.js" defer></script>
+</head>
+<body>
+    <h1>개발자 프로필 목록</h1>
+    <p>동일한 HTML 구조를 반복 작성하지 않고 커스텀 컴포넌트로 불러옵니다.</p>
+
+    <!-- 분리된 컴포넌트를 가상의 예시 속성값으로 재사용 -->
+    <profile-card 
+        name="개발자 A" 
+        role="백엔드 & 시스템 개발" 
+        stack="Java / Spring Boot / Python">
+    </profile-card>
+
+    <profile-card 
+        name="개발자 B" 
+        role="모바일 클라이언트 개발" 
+        stack="Swift / SwiftUI">
+    </profile-card>
+
+    <profile-card 
+        name="개발자 C" 
+        role="프론트엔드 & UI 개발" 
+        stack="TypeScript / Next.js">
+    </profile-card>
+</body>
+</html>
