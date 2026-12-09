@@ -79,6 +79,15 @@
 * `torch.multinomial(probs, num_samples)`: 입력된 확률 분포(`probs`)의 각 확률 값에 비례하여 지정된 개수(`num_samples`)만큼 무작위로 인덱스를 추출(다항 분포 샘플링)하는 함수입니다.
 
 
+
+---
+* `os.path.dirname(os.path.abspath(__file__))` / `os.path.join()`: 실행 터미널의 현재 작업 디렉토리 위치와 무관하게 현재 파이썬 스크립트 파일이 위치한 폴더 기준의 절대 경로를 안전하게 조합하는 경로 처리 문법입니다.
+* `nn.GELU()`: 입력이 0 근처일 때 부드러운 곡선 형태로 활성화하는 함수로, `ReLU`의 경계면 단절을 개선하여 GPT 계열 트랜스포머의 피드포워드 네트워크에서 표준으로 사용됩니다.
+* `torch.randint(high, size)`: `0`부터 `high - 1` 사이의 무작위 정수를 지정된 크기(`size`) 텐서로 생성하는 함수입니다.
+* `torch.stack(tensors)`: 동일한 크기의 여러 텐서를 새로운 차원(배치 차원)을 추가하여 하나의 텐서로 쌓아 올리는 함수입니다.
+* `tensor.to(device)` / `model.to(device)`: 텐서와 모델의 모든 가중치 파라미터를 지정된 연산 장치(`cuda`, `mps`, `cpu`) 메모리로 이동시키는 메서드입니다.
+
+
 ### 01_simple_Tokenizer
 
 **코드 설명**
@@ -386,3 +395,33 @@ $$P(x_i) = \frac{\exp(z_i / T)}{\sum_{j \in V_{\text{top-}K}} \exp(z_j / T)}, \q
 2. **Temperature 스케일링:** 마지막 토큰의 `logits`를 `temperature` 값으로 나누어 점수 격차 조절
 3. **Top-K 마스킹:** `torch.topk`로 $K$번째 기준 점수를 찾고, 그보다 낮은 후보들을 `-inf`로 치환
 4. **확률 추첨 생성:** `Softmax`로 변환된 확률 분포에서 `torch.multinomial`로 다음 토큰을 추첨하여, 낮은 온도(일관된 생성)와 높은 온도(다양한 생성)의 문장 결과 비교 출력
+
+
+
+### 13_real_dataset_shakespeare_gpt
+
+**코드 설명 및 목적**
+* **목적성:** 텍스트 데이터를 코드에서 분리한 외부 파일(`input.txt`)로 관리하면서, **긴 연속 텍스트 데이터를 훈련/검증 세트로 분할하고 무작위 미니배치(`get_batch`) 단위로 학습시키며 과적합 여부를 감시(`estimate_loss`)하여 대본 형식의 긴 문단을 생성하는 실전 LLM 훈련 파이프라인을 구축하는 것**을 목적으로 합니다.
+* **구현 내용:** 외부 `input.txt` 로드 파이프라인, 줄바꿈과 구두점까지 토큰화하는 문자 단위 토크나이저(`CharTokenizer`), `GELU` 활성화 함수 기반 트랜스포머 블록, `cuda`/`mps`/`cpu` 자동 장치 할당, 그리고 `Train Loss`와 `Val Loss`를 주기적으로 비교 출력하는 미니배치 학습 루프를 구현했습니다.
+
+**사용된 문법**
+* `os.path.abspath(__file__)`, `os.path.join()`, `open(..., encoding="utf-8")` (분리된 외부 텍스트 데이터 로드)
+* `torch.randint()`, `torch.stack()` (무작위 시작 위치 기반 미니배치 `(X, Y)` 텐서 조립)
+* `nn.GELU()`, `model.to(device)` (트랜스포머 활성화 함수 및 GPU/MPS 가속 할당)
+
+**실전 미니배치 학습의 핵심 메커니즘**
+* **데이터와 모델 코드의 분리 (`input.txt`):** 학습 데이터셋을 코드 외부 텍스트 파일로 분리하여, 코드 수정 없이 `input.txt` 내용만 교체해도 다양한 문체를 즉시 학습할 수 있는 재사용 구조를 확보했습니다.
+* **미니배치 추출 (`get_batch`):** 매 스텝마다 무작위 위치 `ix`에서 `block_size`(32글자) 길이의 조각을 `batch_size`(16개)만큼 뽑아 병렬로 경사 하강을 수행합니다.
+* **훈련 손실 vs 검증 손실 (`Train Loss` vs `Val Loss`):** 모델이 본 적 없는 검증 데이터(`val_data`, 10%)에 대한 오차를 함께 측정함으로써 단순 암기(과적합) 여부를 모니터링합니다.
+
+**수식적 연산 흐름 (Mathematical Flow)**
+$$X_b = [x_{i_1 : i_1+T}, \dots, x_{i_B : i_B+T}]^T \in \mathbb{Z}^{B \times T}, \quad Y_b = [x_{i_1+1 : i_1+T+1}, \dots, x_{i_B+1 : i_B+T+1}]^T \in \mathbb{Z}^{B \times T}$$
+
+$$\mathcal{L}_{\text{batch}} = -\frac{1}{B \cdot T} \sum_{b=1}^{B} \sum_{t=1}^{T} \log P_{\theta}(Y_{b,t} \mid X_{b, 1:t})$$
+
+* **배치 단위 병렬 손실 ($\mathcal{L}_{\text{batch}}$)**: 배치 크기 $B$(16개 조각)와 문맥 길이 $T$(32토큰)에 걸쳐 총 $B \times T = 512$개의 다음 토큰 예측 오차를 한 스텝에 평균 내어 역전파 기울기를 안정화
+
+**실행 순서도 (Data Flow)**
+1. **장치 감지 및 외부 파일 로드:** `cuda`/`mps`/`cpu` 장치를 자동 설정하고 분리된 `input.txt`를 읽어 문자 ID 텐서로 변환 후 9:1로 훈련·검증 분할
+2. **미니배치 샘플링 및 훈련:** 400 스텝 동안 무작위 `[16, 32]` 배치 `(xb, yb)`를 추출해 순전파 $\rightarrow$ 오차 계산 $\rightarrow$ `AdamW` 가중치 업데이트 반복
+3. **과적합 모니터링 및 대본 생성:** 100 스텝마다 `Train/Val Loss`를 비교 출력하고, 학습 종료 후 `"First Citizen:\n"` 프롬프트로 200글자 길이의 희곡 대본 생성
