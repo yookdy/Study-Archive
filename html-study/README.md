@@ -73,6 +73,11 @@
 * **Web Components (`customElements.define`):** `HTMLElement` 클래스를 상속받아 개발자가 직접 고유한 HTML 태그(예: `<profile-card>`)를 정의하고 재사용하는 브라우저 표준 기술입니다 (태그 이름에 반드시 하이픈 `-` 포함 필수).
 * **Shadow DOM (`attachShadow`):** 컴포넌트 내부의 HTML과 CSS를 외부 문서로부터 완전히 격리(캡슐화)하여, 외부 스타일과 충돌하지 않도록 보호하는 독립된 DOM 트리입니다.
 
+* **Fetch API (`fetch()`):** 브라우저에서 외부 서버로 HTTP 네트워크 요청(GET, POST 등)을 비동기로 전송하고 응답(`Response`) 객체를 받아오는 표준 Web API입니다.
+* **`async` / `await`:** 비동기 작업(Promise)이 완료될 때까지 실행을 일시 대기하여, 비동기 코드를 동기식 코드처럼 읽기 쉽게 작성하게 해주는 문법입니다.
+* **`response.json()`:** 서버로부터 받은 HTTP 응답 본문(JSON 문자열)을 자바스크립트 객체나 배열로 변환(파싱)합니다.
+* **`try ... catch ... finally`:** 비동기 네트워크 요청 중 발생할 수 있는 예외(네트워크 오류, 404/500 응답 등)를 안전하게 포착하여 처리하고, 후처리(`finally`)를 보장하는 예외 처리 구문입니다.
+
 ## 실습 기록
 
 
@@ -248,3 +253,20 @@ JavaScript 코드 없이 HTML5 기본 태그인 `<details>`와 `<summary>`만으
 * 반복되는 카드 UI의 마크업과 CSS를 `profile-card.js`로 분리함으로써, `index.html`에서는 `<profile-card>` 태그와 속성(`name`, `role`, `stack`)만 전달하여 코드를 간결하게 유지할 수 있습니다.
 * `index.html` 상단 `<style>`에 `h3 { color: red; }`를 선언했음에도, Shadow DOM의 캡슐화 덕분에 컴포넌트 내부의 `<h3>`는 영향을 받지 않고 원래 지정한 파란색(`#007bff`)을 유지합니다.
 * 컴포넌트가 화면에 부착되는 시점에 `connectedCallback()`이 자동 실행되어 태그에 적힌 속성값을 읽어와 카드 내부를 동적으로 채워줍니다.
+
+
+
+### 11-fetch-api-async
+
+**코드 설명**
+정적으로 작성된 HTML 데이터 대신 `fetch()`와 `async/await` 비동기 문법을 활용하여 외부 REST API 서버에서 JSON 데이터를 받아온 뒤, DOM 요소를 동적으로 생성하여 화면에 렌더링하는 실습입니다.
+
+**사용된 문법**
+* **비동기 통신:** `fetch()`, `async` / `await`, `response.ok`, `response.json()`
+* **예외 처리 및 상태 제어:** `try ... catch ... finally`, `button.disabled`, `classList.add()` / `classList.remove()`
+* **DOM 동적 생성:** `document.createElement()`, `appendChild()`, `forEach()`
+
+**결과물 및 이해**
+* '데이터 불러오기' 버튼 클릭 시 중복 요청을 막기 위해 버튼이 비활성화(`disabled = true`)되고 상태 텍스트가 '데이터 불러오는 중...'으로 변경됩니다.
+* 서버 응답이 정상(`response.ok`)일 경우 JSON 배열을 파싱하여 각 게시글(`id`, `title`, `body`)을 카드 형태의 `<div>` 요소로 조립해 `#post-container` 내부에 출력합니다.
+* 잘못된 URL을 호출하거나 네트워크가 끊긴 경우 `catch` 블록이 실행되어 붉은색 에러 메시지를 화면에 표시하며, `finally` 블록을 통해 버튼 상태가 정상 복구됩니다.
