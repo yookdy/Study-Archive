@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fetch API 비동기 데이터 불러오기</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; line-height: 1.6; }
+        .controls { margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
+        button { padding: 8px 16px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        .status { font-size: 0.9em; color: #555; }
+        .error { color: #dc3545; font-weight: bold; }
+        .post-card {
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 12px;
+            background-color: #f9f9f9;
+        }
+        .post-card h3 { margin: 0 0 8px 0; font-size: 1.1em; color: #222; }
+        .post-card p { margin: 0; font-size: 0.95em; color: #444; }
+    </style>
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <h1>외부 API 게시글 불러오기</h1>
+    <p>버튼을 클릭하면 테스트용 REST API 서버에서 JSON 데이터를 비동기로 요청합니다.</p>
+
+    <div class="controls">
+        <button id="load-btn">데이터 불러오기</button>
+        <span id="status-text" class="status">대기 중</span>
+    </div>
+
+    <!-- API 응답 데이터가 동적으로 렌더링될 컨테이너 -->
+    <div id="post-container"></div>
+</body>
+</html>
