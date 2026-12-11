@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build"
+    "dev": "vite \"$INIT_CWD\"",
+    "build": "vite build \"$INIT_CWD\""
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -15,4 +15,5 @@
     "@vitejs/plugin-react": "^4.3.1",
     "vite": "^5.4.1"
   }
+  
 }

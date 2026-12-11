@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react'; // <-- 첫 줄을 이렇게 수정!
 
 const API_URL = 'https://jsonplaceholder.typicode.com/posts?_limit=5';
 
