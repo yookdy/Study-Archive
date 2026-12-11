@@ -78,6 +78,12 @@
 * **`response.json()`:** 서버로부터 받은 HTTP 응답 본문(JSON 문자열)을 자바스크립트 객체나 배열로 변환(파싱)합니다.
 * **`try ... catch ... finally`:** 비동기 네트워크 요청 중 발생할 수 있는 예외(네트워크 오류, 404/500 응답 등)를 안전하게 포착하여 처리하고, 후처리(`finally`)를 보장하는 예외 처리 구문입니다.
 
+
+* **JSX (JavaScript XML):** JavaScript 코드 내부에 HTML 태그와 유사한 마크업 문법을 직접 작성할 수 있게 해주는 React의 확장 문법입니다 (`class` 대신 `className` 속성 사용, `{}` 중괄호 안에 JS 표현식 삽입).
+* **React `useState()`:** 컴포넌트 내부에서 동적으로 변하는 상태(State) 데이터와 그 값을 변경하는 전용 함수(Setter)를 생성하는 React Hook입니다. 상태가 변경되면 컴포넌트가 자동으로 재실행(리렌더링)됩니다.
+* **`ReactDOM.createRoot().render()`:** `index.html`의 루트 컨테이너(`#root`)에 최상위 React 컴포넌트 트리를 연결(마운트)하여 화면에 렌더링합니다.
+* **`Array.prototype.map()` (리스트 렌더링):** 배열 데이터를 순회하며 각 항목을 JSX 요소 배열로 변환하여 동적 목록을 렌더링할 때 사용하며, 각 항목을 식별하기 위한 고유한 `key` 속성이 필수입니다.
+
 ## 실습 기록
 
 
@@ -270,3 +276,22 @@ JavaScript 코드 없이 HTML5 기본 태그인 `<details>`와 `<summary>`만으
 * '데이터 불러오기' 버튼 클릭 시 중복 요청을 막기 위해 버튼이 비활성화(`disabled = true`)되고 상태 텍스트가 '데이터 불러오는 중...'으로 변경됩니다.
 * 서버 응답이 정상(`response.ok`)일 경우 JSON 배열을 파싱하여 각 게시글(`id`, `title`, `body`)을 카드 형태의 `<div>` 요소로 조립해 `#post-container` 내부에 출력합니다.
 * 잘못된 URL을 호출하거나 네트워크가 끊긴 경우 `catch` 블록이 실행되어 붉은색 에러 메시지를 화면에 표시하며, `finally` 블록을 통해 버튼 상태가 정상 복구됩니다.
+
+
+
+### 12-react-fetch-basic
+
+**코드 설명**
+`11-fetch-api-async`에서 순수 JavaScript의 명령형 DOM 조작(`createElement`, `appendChild`)으로 구현했던 비동기 API 통신 기능을 React의 선언형 상태(`useState`) 및 JSX 렌더링 방식으로 전환한 실습입니다.
+
+**사용된 문법**
+* **React 핵심 API:** `useState()`, `ReactDOM.createRoot().render()`, `<React.StrictMode>`
+* **JSX 및 렌더링:** `{}` 데이터 바인딩, 삼항 연산자 조건부 클래스, `posts.map()` 및 `key` prop
+* **개발 환경 및 빌드 도구:** Vite (`npm run dev`), 공용 루트 `package.json` 및 `node_modules` 구조
+
+**결과물 및 이해**
+* `html-study/` 최상위 경로에 `package.json`과 `node_modules/`를 배치하여 하위 React 실습 폴더들이 공용 패키지를 참조하도록 구성했습니다.
+* `document.getElementById`나 `appendChild` 같은 직접적인 DOM 조작 코드 없이 `setPosts(data)`로 상태 배열만 업데이트하면 React가 변경을 감지해 JSX의 `{posts.map(...)}` 영역을 자동으로 다시 그려줍니다.
+* `isLoading`과 `isError` 상태값에 따라 버튼 비활성화(`disabled={isLoading}`)와 에러 텍스트 스타일(`status error`)이 선언적으로 즉시 반영됩니다.
+
+
