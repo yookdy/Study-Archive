@@ -1,6 +1,6 @@
-const loadBtn = document.getElementById('load-btn');
-const statusText = document.getElementById('status-text');
-const postContainer = document.getElementById('post-container');
+const loadBtn = document.getElementById('load-btn'); // 버튼 요소를 가져와 변수에 할당
+const statusText = document.getElementById('status-text'); // 상태 표시 텍스트 요소를 가져와 변수에 할당
+const postContainer = document.getElementById('post-container'); // 게시글을 담을 컨테이너 요소를 가져와 변수에 할당
 
 // 외부 무료 테스트 API (게시글 5개만 제한하여 요청)
 const API_URL = 'https://jsonplaceholder.typicode.com/posts?_limit=5';
@@ -14,7 +14,7 @@ async function fetchPosts() {
 
     try {
         // 2. 서버에 HTTP GET 요청 전송 후 응답 대기
-        const response = await fetch(API_URL);
+        const response = await fetch(API_URL); //async로 위에 할당 내용하고 연결
 
         // HTTP 상태 코드가 200~299 범위가 아닐 경우 에러 처리
         if (!response.ok) {
@@ -22,10 +22,10 @@ async function fetchPosts() {
         }
 
         // 3. 응답 본문을 JSON 객체 배열로 파싱
-        const posts = await response.json();
+        const posts = await response.json();  //response를 posts에 할당
 
         // 4. 받아온 데이터를 순회하며 HTML 요소 생성 및 삽입
-        posts.forEach(post => {
+        posts.forEach(post => { //posts의 각 post를 순회하며 card 생성
             const card = document.createElement('div');
             card.className = 'post-card';
 

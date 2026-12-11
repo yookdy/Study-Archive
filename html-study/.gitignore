@@ -1,0 +1,20 @@
+# 1. 보안 및 환경 변수
+.env
+.env.*
+*.pem
+*.key
+
+# 2. 패키지 및 빌드 결과물
+node_modules/
+dist/
+build/
+.vite/
+*.log
+
+# 3. 운영체제 (macOS)
+.DS_Store
+._*
+
+# 4. 에디터 (VS Code, JetBrains)
+.vscode/
+.idea/
