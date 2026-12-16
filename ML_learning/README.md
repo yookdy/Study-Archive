@@ -88,6 +88,12 @@
 * `tensor.to(device)` / `model.to(device)`: 텐서와 모델의 모든 가중치 파라미터를 지정된 연산 장치(`cuda`, `mps`, `cpu`) 메모리로 이동시키는 메서드입니다.
 
 
+---
+* `nn.Dropout(p)`: 훈련(`model.train()`) 중 입력 텐서의 원소를 확률 `p`로 무작위 `0` 처리하고 나머지를 $\frac{1}{1-p}$배 스케일링하여 과적합을 방지하는 정규화 계층입니다. (`model.eval()` 상태에서는 자동으로 비활성화됩니다.)
+* `torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max, eta_min)`: 학습 진행 스텝(`T_max`)에 따라 학습률을 코사인 곡선 형태로 초기값에서 최소값(`eta_min`)까지 부드럽게 감소시키는 스케줄러입니다.
+* `torch.save(model.state_dict(), path)` / `model.load_state_dict(torch.load(...))`: 학습된 모델의 모든 가중치 파라미터 딕셔너리를 파일로 저장하고, 추론 시 다시 메모리에 복원하는 체크포인트 문법입니다.
+
+
 ### 01_simple_Tokenizer
 
 **코드 설명**
@@ -425,3 +431,35 @@ $$\mathcal{L}_{\text{batch}} = -\frac{1}{B \cdot T} \sum_{b=1}^{B} \sum_{t=1}^{T
 1. **장치 감지 및 외부 파일 로드:** `cuda`/`mps`/`cpu` 장치를 자동 설정하고 분리된 `input.txt`를 읽어 문자 ID 텐서로 변환 후 9:1로 훈련·검증 분할
 2. **미니배치 샘플링 및 훈련:** 400 스텝 동안 무작위 `[16, 32]` 배치 `(xb, yb)`를 추출해 순전파 $\rightarrow$ 오차 계산 $\rightarrow$ `AdamW` 가중치 업데이트 반복
 3. **과적합 모니터링 및 대본 생성:** 100 스텝마다 `Train/Val Loss`를 비교 출력하고, 학습 종료 후 `"First Citizen:\n"` 프롬프트로 200글자 길이의 희곡 대본 생성
+
+
+
+
+### 14_regularized_scheduler_gpt
+
+**코드 설명 및 목적**
+* **목적성:** 13번 코드에서 소규모 데이터셋 반복 학습 시 발생한 과적합(`Train Loss` 하락 대비 `Val Loss` 상승)을 억제하기 위해, **드롭아웃 정규화(`Dropout`), 코사인 학습률 스케줄러(`CosineAnnealingLR`), 가중치 감쇠(`Weight Decay`), 그리고 최저 검증 손실 체크포인트 저장·복원 파이프라인을 적용하는 것**을 목적으로 합니다.
+* **구현 내용:** 임베딩·멀티헤드 어텐션·FFN 계층에 `nn.Dropout(0.2)`를 배치하고, `AdamW(weight_decay=0.01)`과 `CosineAnnealingLR`을 연동했으며, `Val Loss` 최저점의 가중치(`best_gpt.pt`)를 자동 저장·로드하여 텍스트를 생성합니다.
+
+**사용된 문법**
+* `nn.Dropout()` (임베딩, 어텐션 가중치, 잔차 연결 경로 정규화)
+* `torch.optim.lr_scheduler.CosineAnnealingLR()`, `scheduler.step()` (동적 학습률 감쇠)
+* `torch.save()`, `model.load_state_dict()` (최적 검증 성능 체크포인트 저장 및 복원)
+
+**정규화 및 학습률 스케줄링의 핵심 원리**
+* **드롭아웃 (`Dropout`):** 매 훈련 스텝마다 무작위 뉴런 연결을 차단함으로써 모델이 특정 문장 순서를 통째로 암기하지 못하게 막고, 여러 뉴런이 공통된 언어 규칙을 분산 학습하도록 유도합니다.
+* **코사인 학습률 감쇠 (`CosineAnnealingLR`):** 학습 초기에는 큰 학습률(`3e-3`)로 빠르게 오차를 줄이고, 후반부로 갈수록 코사인 곡선을 따라 학습률을 `1e-4`까지 낮추어 최적점 근처에서의 진동을 방지합니다.
+* **최적 체크포인트 복원:** 훈련 종료 시점의 가중치 대신 `Val Loss`가 가장 낮았던 시점의 `state_dict`를 복원하여 일반화 성능이 최고조인 상태로 문장을 생성합니다.
+
+**수식적 연산 흐름 (Mathematical Flow)**
+$$\eta_t = \eta_{\min} + \frac{1}{2}(\eta_{\max} - \eta_{\min})\left(1 + \cos\left(\frac{t}{T_{\max}}\pi\right)\right)$$
+
+$$\mathbf{y}_{\text{train}} = \frac{1}{1 - p}(\mathbf{m} \odot \mathbf{x}), \quad m_i \sim \text{Bernoulli}(1 - p)$$
+
+* **학습률 스케줄링 ($\eta_t$)**: 스텝 $t$가 $0 \to T_{\max}$로 진행됨에 따라 학습률을 $\eta_{\max}$에서 $\eta_{\min}$으로 매끄럽게 감소
+* **드롭아웃 스케일링 ($\mathbf{y}_{\text{train}}$)**: 훈련 시 확률 $1-p$로 뉴런을 유지하고 기댓값을 보존하기 위해 $\frac{1}{1-p}$배 증폭하며, 평가(`eval`) 시에는 항등 연산($\mathbf{y}_{\text{eval}} = \mathbf{x}$) 수행
+
+**실행 순서도 (Data Flow)**
+1. **정규화 모델 초기화:** `dropout=0.2`가 포함된 `CausalMiniGPT`와 `AdamW(weight_decay=0.01)` + `CosineAnnealingLR` 생성
+2. **동적 학습 및 최적 체크포인트 기록:** 400 스텝 동안 가중치와 학습률(`scheduler.step()`)을 동시 갱신하며, `Val Loss` 최저 기록 경신 시마다 `best_gpt.pt` 저장
+3. **최적 가중치 복원 및 생성:** 학습 종료 후 `best_gpt.pt`를 로드하고 `model.eval()`(드롭아웃 비활성화) 상태로 희곡 대본 생성
