@@ -94,6 +94,10 @@
 * `torch.save(model.state_dict(), path)` / `model.load_state_dict(torch.load(...))`: 학습된 모델의 모든 가중치 파라미터 딕셔너리를 파일로 저장하고, 추론 시 다시 메모리에 복원하는 체크포인트 문법입니다.
 
 
+* `text.encode("utf-8")` / `bytes.decode("utf-8", errors="replace")`: 문자열을 `0~255` 범위의 UTF-8 바이트 정수 시퀀스로 변환하고 다시 복원하여, 어떤 언어·기호도 `<UNK>` 없이 처리하는 바이트 레벨 토큰화 기반 문법입니다.
+* `Counter(zip(ids, ids[1:]))`: 시퀀스에서 인접한 두 토큰 쌍(bigram)을 묶어 각각의 등장 빈도를 빠르게 집계합니다.
+
+
 ### 01_simple_Tokenizer
 
 **코드 설명**
@@ -463,3 +467,22 @@ $$\mathbf{y}_{\text{train}} = \frac{1}{1 - p}(\mathbf{m} \odot \mathbf{x}), \qua
 1. **정규화 모델 초기화:** `dropout=0.2`가 포함된 `CausalMiniGPT`와 `AdamW(weight_decay=0.01)` + `CosineAnnealingLR` 생성
 2. **동적 학습 및 최적 체크포인트 기록:** 400 스텝 동안 가중치와 학습률(`scheduler.step()`)을 동시 갱신하며, `Val Loss` 최저 기록 경신 시마다 `best_gpt.pt` 저장
 3. **최적 가중치 복원 및 생성:** 학습 종료 후 `best_gpt.pt`를 로드하고 `model.eval()`(드롭아웃 비활성화) 상태로 희곡 대본 생성
+
+
+
+
+### 15_bpe_tokenizer_basics
+
+**코드 설명 및 목적**
+* **목적성:** 문자 단위(`CharTokenizer`)의 긴 시퀀스 비효율을 해결하기 위해, 실제 GPT-2/GPT-4의 핵심 토크나이저 알고리즘인 **Byte Pair Encoding(BPE)을 바이트 레벨에서 직접 구현**합니다.
+* **구현 내용:** UTF-8 바이트(`0~255`)를 기본 사전으로 두고, `input.txt`에서 가장 빈도가 높은 인접 토큰 쌍을 44회 병합(`vocab_size=300`)하여 텍스트를 압축·인코딩·디코딩합니다.
+
+**사용된 문법**
+* `text.encode("utf-8")`, `b"".join(...)`, `.decode("utf-8", errors="replace")`
+* `collections.Counter`, `zip(ids, ids[1:])`
+* `min(stats, key=lambda p: self.merges.get(p, float("inf")))`
+
+**실행 순서도 (Data Flow)**
+1. **바이트 변환:** 텍스트를 UTF-8 바이트 정수(`0~255`) 리스트로 변환
+2. **반복 병합 학습 (`train`):** 최빈 인접 쌍을 찾아 새 ID(`256+i`)로 치환하고 `self.merges` 및 `self.vocab`에 기록
+3. **인코딩 / 디코딩 검증:** 학습된 병합 우선순위에 따라 샘플 문장을 압축 인코딩한 뒤, 원문과 100% 동일하게 복원되는지 확인
