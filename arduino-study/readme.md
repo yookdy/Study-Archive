@@ -8,6 +8,13 @@
 * LED 전류 제한 저항 계산: 옴의 법칙($R = (V_s - V_f) / I$)을 이용해 LED에 과전류가 흐르지 않도록 직렬 저항을 계산합니다.
 
 
+
+* `pinMode(pin, INPUT_PULLUP)`: 아두이노 내부 풀업 저항을 활성화해 입력 핀의 기본 상태를 `HIGH`(`1`)로 유지하고, 스위치가 `GND`와 연결되면 `LOW`(`0`)를 읽게 합니다.
+* `digitalRead(pin)`: 지정한 디지털 입력 핀의 전압 상태를 읽어 `HIGH`(`1`) 또는 `LOW`(`0`)를 반환합니다.
+* `Serial.begin(baud)`: 시리얼 통신을 시작하고 전송 속도(예: `9600`)를 설정합니다.
+* `Serial.println(val)`: 시리얼 모니터에 값을 출력하고 줄을 바꿉니다.
+* `if / else`: 조건식의 참/거짓에 따라 실행할 코드 블록을 분기합니다.
+
 ---
 
 ### [01_LED_blink](./01_LED_blink/README.md)
@@ -23,3 +30,19 @@
 * LED의 양극(긴 다리)을 `13번 핀`, 음극(짧은 다리)을 저항과 직렬 연결해 `GND`로 빼는 정석 회로를 구성했습니다.
 * `5V` 전원 기준 LED 전압 강하(`2.0V`)를 고려하면 `1kΩ` 저항에서는 `3mA`가 흐르며, 최적 밝기를 위한 권장 저항은 `220Ω ~ 330Ω`임을 계산으로 확인했습니다.
 
+
+
+---
+
+### [02_button_led](./02_button_led/02readme.md)
+
+**코드 설명**
+아두이노 우노의 `2번` 디지털 핀을 `INPUT_PULLUP`으로 설정하고, 버튼이 눌렸을 때(`LOW`) `13번` 핀 LED를 켜고 뗐을 때(`HIGH`) 끕니다. 버튼 상태는 시리얼 모니터에 `0`/`1`로 출력합니다.
+
+**사용된 문법 및 부품**
+* **문법:** `const int`, `Serial.begin()`, `Serial.println()`, `pinMode(INPUT_PULLUP)`, `digitalRead()`, `if / else`, `digitalWrite()`
+* **부품:** Arduino Uno, Red LED, 저항(`220Ω`), Pushbutton(6mm)
+
+**결과물 및 이해**
+* `INPUT_PULLUP`을 사용하면 외부 저항 없이도 기본 상태가 `HIGH(1)`로 유지되며, 버튼을 누르면 `GND`와 연결되어 `LOW(0)`가 됩니다.
+* `2번 핀`(입력)과 `13번 핀`(출력)은 하드웨어적으로 독립되어 있으며, `digitalRead()` → `if` → `digitalWrite()` 코드를 통해 논리적으로 연동됩니다.
