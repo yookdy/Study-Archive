@@ -486,3 +486,16 @@ $$\mathbf{y}_{\text{train}} = \frac{1}{1 - p}(\mathbf{m} \odot \mathbf{x}), \qua
 1. **바이트 변환:** 텍스트를 UTF-8 바이트 정수(`0~255`) 리스트로 변환
 2. **반복 병합 학습 (`train`):** 최빈 인접 쌍을 찾아 새 ID(`256+i`)로 치환하고 `self.merges` 및 `self.vocab`에 기록
 3. **인코딩 / 디코딩 검증:** 학습된 병합 우선순위에 따라 샘플 문장을 압축 인코딩한 뒤, 원문과 100% 동일하게 복원되는지 확인
+
+
+
+
+### 16_bpe_gpt_training
+
+**코드 설명 및 목적**
+* **목적성:** 15번에서 구현한 바이트 레벨 `SimpleBPETokenizer`를 14번의 정규화·스케줄러 기반 `CausalMiniGPT` 학습 파이프라인에 통합하여, **서브워드 단위의 언어 모델 학습 및 텍스트 생성**을 수행합니다.
+* **구현 내용:** `input.txt`로 `vocab_size=300`의 BPE 어휘 사전을 학습하고 압축된 토큰 시퀀스로 `train_data`/`val_data`를 분할한 뒤, `Dropout(0.2)`, `AdamW(weight_decay=0.01)`, `CosineAnnealingLR`을 적용해 최적 가중치(`best_bpe_gpt.pt`)를 저장·복원합니다.
+
+**핵심 변화**
+* **어휘 차원 확장:** `nn.Embedding(300, 64)`, `lm_head(64, 300)` 및 `logits` 차원 `[16, 32, 44]` → `[16, 32, 300]`
+* **동일 문맥 창 정보량 증가:** 동일한 `block_size=32`에 문자 단위보다 더 많은 단어·문장 문맥을 수용
