@@ -142,14 +142,20 @@ DB 연결 유실(PROTOCOL_CONNECTION_LOST)을 막기 위해 커넥션 풀을 도
 
 ### searchServer
 **코드 설명**
-쿼리 파라미터를 조합해 동적으로 SQL `WHERE` 절을 생성함으로써 직군 필터링, 키워드 부분 검색, 정렬(`ASC`/`DESC`), 페이지네이션(`LIMIT`/`OFFSET`)을 모두 지원하는 고급 조회 API 실습입니다.
+쿼리 파라미터를 조합해 동적으로 SQL `WHERE` 절을 생성하여 직군 필터링, 키워드 부분 검색, 정렬(`ASC`/`DESC`), 페이지네이션(`LIMIT`/`OFFSET`)을 지원하는 API 서버와, 이를 브라우저에서 직접 조작·확인할 수 있는 단일 HTML/JS 프론트엔드 화면(`index.html`)을 통합한 풀스택 실습입니다.
 
 **사용된 문법**
-* **동적 쿼리 조립:** `conditions` 배열, `join(' AND ')`, `LIKE ?` 바인딩
-* **정렬 화이트리스트 검증:** 삼항 연산자를 통한 `DESC` / `ASC` 키워드 제한
-* **페이지네이션 및 타입 방어:** `parseInt()`, `Math.max()`, `Math.min()`, `LIMIT ? OFFSET ?`
+* **백엔드 (`server.js`):**
+  * **정적 파일 서빙 & CORS:** `fs.readFile()`, `path.join(__dirname, 'index.html')`, `Access-Control-Allow-Origin`
+  * **동적 SQL 조립:** `conditions` 배열, `join(' AND ')`, `LIKE ?` 바인딩
+  * **정렬 화이트리스트 & 페이지네이션:** 삼항 연산자(`DESC`/`ASC` 제한), `parseInt()`, `Math.max()`, `Math.min()`, `LIMIT ? OFFSET ?`
+  * **공용 DB 모듈 연동:** `require('../database')`, `path.join(__dirname, '.env')` 기반 환경 변수 로드
+* **프론트엔드 (`index.html`):**
+  * **비동기 API 통신:** `fetch()`, `async/await`, `URLSearchParams`, `res.json()`
+  * **DOM 제어 & 렌더링:** `document.getElementById()`, `Array.map().join('')`, `innerHTML`
+  * **이벤트 처리:** `addEventListener('click' | 'keydown' | 'change')`, `disabled` 버튼 상태 제어
 
 **결과물 및 이해**
-* 사용자가 전달한 조건의 유무에 따라 유동적으로 `WHERE` 절을 조합하고, 부분 일치 검색(`%검색어%`)에서도 파라미터 바인딩을 유지해 SQL 인젝션을 방어했습니다.
-* `?` 바인딩이 불가능한 `ORDER BY` 정렬 방향을 화이트리스트(`ASC`/`DESC`)로 검증하여 안전한 쿼리 실행 구조를 확보했습니다.
-* 대량의 데이터를 한 번에 응답하지 않고 `page`와 `limit` 값으로 구간을 나누어 반환하는 실무형 페이지네이션 처리 흐름을 구현했습니다.
+* 사용자가 전달한 조건 유무에 따라 유동적으로 `WHERE` 절을 조합하고, 부분 일치 검색(`%검색어%`)과 `ORDER BY` 화이트리스트 검증을 통해 SQL 인젝션을 방어하는 안전한 조회 API를 구현했습니다.
+* `http://localhost:8080` 접속 시 `index.html`을 직접 내려주고 CORS 헤더를 허용해, 별도의 프론트엔드 서버 없이도 검색·직군 필터·정렬·페이지네이션을 브라우저에서 즉시 테스트할 수 있는 통합 구조를 완성했습니다.
+* `node/` 바로 아래에 `database.js`와 `.env`를 공용으로 두고 `.gitignore`로 `.env`를 격리해, 여러 실습 서버에서 중복 없이 TiDB 클라우드(`study_db`)에 안전하게 연결하는 프로젝트 구조로 개선했습니다.
