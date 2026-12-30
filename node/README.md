@@ -159,3 +159,21 @@ DB 연결 유실(PROTOCOL_CONNECTION_LOST)을 막기 위해 커넥션 풀을 도
 * 사용자가 전달한 조건 유무에 따라 유동적으로 `WHERE` 절을 조합하고, 부분 일치 검색(`%검색어%`)과 `ORDER BY` 화이트리스트 검증을 통해 SQL 인젝션을 방어하는 안전한 조회 API를 구현했습니다.
 * `http://localhost:8080` 접속 시 `index.html`을 직접 내려주고 CORS 헤더를 허용해, 별도의 프론트엔드 서버 없이도 검색·직군 필터·정렬·페이지네이션을 브라우저에서 즉시 테스트할 수 있는 통합 구조를 완성했습니다.
 * `node/` 바로 아래에 `database.js`와 `.env`를 공용으로 두고 `.gitignore`로 `.env`를 격리해, 여러 실습 서버에서 중복 없이 TiDB 클라우드(`study_db`)에 안전하게 연결하는 프로젝트 구조로 개선했습니다.
+
+
+---
+
+### promiseServer
+**코드 설명**
+기존 `searchServer`의 콜백(Callback) 기반 DB 조회 방식을 `mysql2`의 `.promise()`와 `async/await` 패턴으로 전환하고, 동적 조건에 맞는 목록 조회와 전체 개수(`COUNT(*)`) 조회 쿼리를 연속으로 실행해 `total`·`totalPages` 정보까지 함께 반환하는 API 실습입니다.
+
+**사용된 문법**
+* **Promise 기반 DB 연동:** `require('../database').promise()`, `async (req, res) => {}`, `await db.query(...)`
+* **구조 분해 할당 및 전개 연산자:** `const [results] = ...`, `const [[{ total }]] = ...`, `[...params, limit, offset]`
+* **전체 페이지 계산:** `SELECT COUNT(*) AS total`, `Math.ceil(total / limit)`
+* **통합 에러 처리:** `try / catch` 블록을 통한 DB 오류 일괄 처리
+
+**결과물 및 이해**
+* 별도의 DB 설정 파일 없이 기존 공용 `database.js` 커넥션 풀에 `.promise()`만 붙여 `async/await` 인터페이스로 전환했습니다.
+* 콜백을 중첩하지 않고도 목록 조회 쿼리와 전체 개수 조회 쿼리를 위에서 아래로 깔끔하게 연속 실행해, 실무 페이지네이션에 필요한 `total`과 `totalPages`를 응답에 포함했습니다.
+* 쿼리마다 반복되던 `if (err)` 분기를 하나의 `try / catch` 블록으로 통합해 가독성을 높였으며, 향후 계층형 아키텍처(Controller-Service-Repository)로 확장할 수 있는 비동기 기반을 마련했습니다.
