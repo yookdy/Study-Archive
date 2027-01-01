@@ -177,3 +177,24 @@ DB 연결 유실(PROTOCOL_CONNECTION_LOST)을 막기 위해 커넥션 풀을 도
 * 별도의 DB 설정 파일 없이 기존 공용 `database.js` 커넥션 풀에 `.promise()`만 붙여 `async/await` 인터페이스로 전환했습니다.
 * 콜백을 중첩하지 않고도 목록 조회 쿼리와 전체 개수 조회 쿼리를 위에서 아래로 깔끔하게 연속 실행해, 실무 페이지네이션에 필요한 `total`과 `totalPages`를 응답에 포함했습니다.
 * 쿼리마다 반복되던 `if (err)` 분기를 하나의 `try / catch` 블록으로 통합해 가독성을 높였으며, 향후 계층형 아키텍처(Controller-Service-Repository)로 확장할 수 있는 비동기 기반을 마련했습니다.
+
+
+---
+
+### expressServer
+**코드 설명**
+순수 Node.js(`http`) 모듈로 구현했던 기존 CRUD·검색·필터링·페이지네이션 API를 **Express** 프레임워크와 **미들웨어(Middleware)** 구조로 통합·리팩토링한 실습입니다. URL 분기, JSON Body 파싱, CORS 허용, API 키 인증 검문소, 공통 에러 처리를 미들웨어 체인으로 분리해 계층형 아키텍처로 확장하기 좋은 기반을 구성했습니다.
+
+**사용된 문법**
+* **Express 기본 & 미들웨어:** `express()`, `app.use(cors())`, `app.use(express.json())`, `app.listen()`
+* **라우팅 & 파라미터 자동 추출:** `app.get()`, `app.post()`, `app.put()`, `app.delete()`, `/api/users/:id`, `req.params`, `req.query`, `req.body`
+* **미들웨어 체인 & 인증 분리:** `authMiddleware(req, res, next)`, `app.use('/api', authMiddleware)`, `next()`
+* **공통 예외·에러 처리:** 404 폴백 미들웨어 `app.use((req, res) => ...)`, 에러 처리 미들웨어 `app.use((err, req, res, next) => ...)`, `next(err)`
+* **응답 헬퍼:** `res.status(code).json(...)`
+* **공용 환경 변수 경로 고정 (`database.js`):** `path.join(__dirname, '.env')`
+
+**결과물 및 이해**
+* **URL 분기 및 ID 추출 단순화:** 기존 `http` 모듈에서 `new URL()`로 주소를 쪼개고 `if (req.method === ...)`와 정규식(`match`)으로 ID를 추출하던 방식을, Express의 `app.get('/api/users/:id')`, `app.post()`, `app.put()`, `app.delete()`와 `req.params.id` 자동 추출로 대체해 코드 길이를 크게 줄였습니다.
+* **요청 데이터 파싱 및 응답 처리 자동화:** `req.on('data')`와 `JSON.parse()`로 직접 만들던 Body 파싱 헬퍼 함수를 `app.use(express.json())` 한 줄로 대체해 `req.body`를 바로 사용하고, `res.setHeader()`와 `res.end(JSON.stringify(...))`의 반복도 `app.use(cors())` 및 `res.status(code).json(...)`으로 간소화했습니다.
+* **공통 관심사 분리 (미들웨어 체인):** 라우터마다 중복되던 API 키 검사를 `authMiddleware`로 분리해 `/api` 경로 전체에 일괄 적용하고, 각 라우터의 예외는 `next(err)`로 넘겨 맨 아래 공통 에러 처리 미들웨어(인자 4개)에서 한 번에 응답하는 흐름을 익혔습니다.
+* **단일 서버 통합 및 환경 변수 안정화:** 기존에 분리되어 있던 `crudServer`(등록·수정·삭제)와 `searchServer`/`promiseServer`(동적 검색·필터링·페이지네이션)의 기능을 하나의 Express 서버로 통합했으며, 공용 `node/database.js`에서 `.env` 경로를 `path.join(__dirname, '.env')`로 고정해 어느 하위 폴더에서 실행해도 안정적으로 TiDB에 연결되도록 개선했습니다.
